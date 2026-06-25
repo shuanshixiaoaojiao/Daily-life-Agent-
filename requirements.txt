@@ -1,0 +1,30 @@
+Pillow>=12.0.0
+openai>=2.9.0
+
+# For iOS Support
+requests>=2.31.0
+
+# 讯飞星火 X2 规划（WebSocket）
+websocket-client>=1.0.0
+
+# For Model Deployment
+
+## After installing sglang or vLLM, please run pip install -U transformers again to upgrade to 5.0.0rc0.
+## Any dependency conflicts related to Transformers can be ignored.
+
+# sglang>=0.5.6.post1
+# vllm>=0.12.0
+# transformers>=5.0.0rc0
+
+# Streamlit「天气」页与 weather.py 请求 OpenWeather 需要 httpx；仅 stdio MCP 时再装 mcp
+httpx>=0.27.0
+# mcp>=1.2.0
+
+# Optional: 语音输入（麦克风）。离线 STT：pip install vosk，模型见 voice_io.py 文档
+# SpeechRecognition PyAudio vosk
+
+# Optional: for development
+# pytest>=7.0.0
+# pre-commit>=4.5.0
+# black>=23.0.0
+# mypy>=1.0.0

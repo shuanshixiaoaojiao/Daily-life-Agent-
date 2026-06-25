@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoGLM · 大脑架构设计</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    /* ===== Reset & Base ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      /* 大脑主题配色 */
+      --bg:          #f8f9ff;          /* 浅蓝灰背景 */
+      --surface:     #ffffff;
+      --card:        #ffffff;
+      --border:      #e0e6ff;
+
+      /* 大脑功能色系 */
+      --cortex:      #a3cce8;   /* 前额皮层 - 规划 */
+      --cortex-light:#e4f2fb;
+      --vlm:         #c3aee0;   /* VLM 核心 - 推理 */
+      --vlm-light:   #efe8f8;
+      --action:      #a8ddc9;   /* 动作执行 - 小脑 */
+      --action-light:#e6f7f1;
+      --memory:      #f9d98e;   /* 记忆 - 上下文 */
+      --memory-light:#fff8dc;
+      --sensory:     #f4a7b9;   /* 感知 - 输入 */
+      --sensory-light:#fde8ee;
+
+      --text:        #2c3a5a;   /* 深蓝灰 */
+      --text-muted:  #8a94b0;
+      --radius: 18px;
+      --shadow: 0 6px 28px rgba(140, 150, 220, 0.12);
+      --shadow-hover: 0 12px 40px rgba(140, 150, 220, 0.22);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== 脑波背景 ===== */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 70% 55% at 15% 10%,  rgba(163,204,232,0.18) 0%, transparent 65%),
+        radial-gradient(ellipse 55% 45% at 85% 80%,  rgba(195,174,224,0.18) 0%, transparent 65%),
+        radial-gradient(ellipse 50% 40% at 55% 45%,  rgba(168,221,201,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 35% at 80% 15%,  rgba(244,167,185,0.14) 0%, transparent 55%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ===== Layout ===== */
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 48px 24px 80px;
+    }
+
+    /* ===== Header ===== */
+    header {
+      text-align: center;
+      margin-bottom: 72px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--cortex-light);
+      border: 1.5px solid var(--cortex);
+      color: #4a88b8;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 6px 18px;
+      border-radius: 100px;
+      margin-bottom: 20px;
+    }
+    .badge::before {
+      content: '';
+      width: 7px; height: 7px;
+      background: var(--cortex);
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.4; transform: scale(0.7); }
+    }
+
+    h1 {
+      font-size: clamp(28px, 5vw, 48px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #2c3a5a 0%, #4a88b8 50%, #8060b0 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 16px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 16px;
+      max-width: 720px;
+      margin: 0 auto;
+      line-height: 1.7;
+    }
+
+    /* ===== 脑波装饰线 ===== */
+    .brain-wave {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin: 24px 0 0;
+    }
+    .brain-wave span {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      display: block;
+      animation: wave 2.5s ease-in-out infinite;
+    }
+    .brain-wave span:nth-child(1) { background: var(--cortex); animation-delay: 0s; }
+    .brain-wave span:nth-child(2) { background: var(--vlm); animation-delay: 0.2s; }
+    .brain-wave span:nth-child(3) { background: var(--sensory); animation-delay: 0.4s; }
+    .brain-wave span:nth-child(4) { background: var(--memory); animation-delay: 0.6s; }
+    .brain-wave span:nth-child(5) { background: var(--action); animation-delay: 0.8s; }
+    @keyframes wave {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-4px); }
+    }
+
+    /* ===== Section ===== */
+    .section { margin-bottom: 56px; }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .section-num {
+      width: 42px; height: 42px;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px; font-weight: 800;
+      flex-shrink: 0;
+    }
+    .num-1 { background: var(--cortex-light);      color: #4a88b8; border: 1.5px solid var(--cortex); }
+    .num-2 { background: var(--vlm-light);         color: #8060b0; border: 1.5px solid var(--vlm); }
+    .num-3 { background: var(--action-light);      color: #3a9070; border: 1.5px solid var(--action); }
+
+    .section-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .section-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* ===== Card ===== */
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+    .card:hover {
+      box-shadow: var(--shadow-hover);
+      transform: translateY(-2px);
+    }
+    .card-1 { border-top: 3px solid var(--cortex); }
+    .card-1:hover { border-color: var(--cortex); }
+    .card-2 { border-top: 3px solid var(--vlm); }
+    .card-2:hover { border-color: var(--vlm); }
+    .card-3 { border-top: 3px solid var(--action); }
+    .card-3:hover { border-color: var(--action); }
+
+    .card .mermaid {
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+    }
+    .mermaid svg { max-width: 100%; height: auto; }
+
+    /* ===== 知识块 ===== */
+    .knowledge-block {
+      background: var(--memory-light);
+      border: 1.5px solid var(--memory);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      position: relative;
+    }
+    .knowledge-block::before {
+      content: '🧠';
+      position: absolute;
+      top: -10px; left: 20px;
+      background: var(--memory-light);
+      padding: 0 8px;
+      font-size: 14px;
+    }
+    .knowledge-title {
+      font-size: 14px; font-weight: 700;
+      color: #9a6820;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .knowledge-content {
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text);
+    }
+
+    /* ===== 表格 ===== */
+    .table-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 32px;
+      box-shadow: var(--shadow);
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      text-align: left;
+      font-size: 12px; font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      padding: 10px 12px;
+      border-bottom: 1.5px solid var(--border);
+    }
+    td {
+      padding: 14px 12px;
+      font-size: 14px;
+      border-bottom: 1px solid #eceef7;
+      color: var(--text);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    .tag {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 100px;
+      font-size: 12px; font-weight: 700;
+    }
+    .tag-cortex { background: var(--cortex-light); color: #4a88b8; border: 1px solid var(--cortex); }
+    .tag-vlm    { background: var(--vlm-light);    color: #8060b0; border: 1px solid var(--vlm); }
+    .tag-action { background: var(--action-light); color: #3a9070; border: 1px solid var(--action); }
+
+    /* ===== Divider ===== */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 52px 0;
+    }
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+    }
+    .divider-dots {
+      display: flex;
+      gap: 6px;
+    }
+    .divider-dots span {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      display: block;
+    }
+
+    /* ===== Footer ===== */
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      padding-top: 18px;
+      border-top: 1.5px dashed var(--border);
+    }
+    footer span { color: #8060b0; font-weight: 600; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="badge">AutoGLM · 大脑架构设计</div>
+    <h1>智能体「大脑」架构设计</h1>
+    <p class="subtitle">以 VLM 为核心的序贯决策器，在系统提示规定的技能与规则下，利用截图 + 多轮文本上下文进行单步推理，输出可解析、可执行的 do/finish 指令；规划 LLM 作为可选上层，对自然语言任务做预处理与增强，共同构成从意图到触控的完整智能链路。</p>
+    <div class="brain-wave">
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+  </header>
+
+  <!-- 0. UML 脑图总览 -->
+  <div class="section">
+    <div class="section-header">
+      <div style="font-size:22px;">🗺️</div>
+      <div>
+        <div class="section-title">UML 脑图总览</div>
+        <div class="section-desc">用脑图方式快速理解智能体的大脑分层与信息流</div>
+      </div>
+    </div>
+    <div class="card card-1">
+      <div class="mermaid">
+mindmap
+  root((智能体大脑))
+    用户意图
+      原始自然语言任务
+      情感与画像线索
+    前置皮层
+      规划 LLM
+        Kimi
+        讯飞星火
+      任务预处理
+        拆解
+        澄清
+        生成 phone_task
+    大脑
+      VLM 决策核
+        系统提示
+        多轮上下文
+        输出约束
+      序贯推理
+        感知当前界面
+        判断下一步
+        生成 do 或 finish
+    感知输入
+      截图
+      前台应用信息
+      环境反馈
+    记忆系统
+      _context 历史
+      thinking
+      历史图片压缩
+    小脑
+      ActionHandler
+      parse_action
+      技能映射
+    执行层
+      ADB
+      HDC
+      WDA
+      设备操作
+    闭环
+      执行后截图返回
+      再次进入推理
+      直到任务完成
+      </div>
+    </div>
+  </div>
+
+  <!-- Divider -->
+  <div class="divider">
+    <div class="divider-dots">
+      <span style="background:var(--cortex)"></span>
+      <span style="background:var(--memory)"></span>
+      <span style="background:var(--action)"></span>
+    </div>
+  </div>
+
+  <!-- 1. 大脑 vs 前置皮层 -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num num-1">1</div>
+      <div>
+        <div class="section-title">大脑 vs 前置皮层</div>
+        <div class="section-desc">VLM 决策核与规划 LLM 的分层</div>
+      </div>
+    </div>
+    <div class="card card-1">
+      <div class="mermaid">
+%%{init: {
+  "theme": "base",
+  "themeVariables": {
+    "primaryColor": "#e4f2fb",
+    "primaryTextColor": "#3a5a78",
+    "primaryBorderColor": "#a3cce8",
+    "lineColor": "#a3cce8",
+    "secondaryColor": "#fde8ee",
+    "tertiaryColor": "#e6f7f1",
+    "edgeLabelBackground": "#fff8f3",
+    "clusterBkg": "#f8f9ff",
+    "clusterBorder": "#e0e6ff",
+    "titleColor": "#2c3a5a",
+    "nodeBorder": "#a3cce8",
+    "mainBkg": "#e4f2fb",
+    "fontFamily": "Segoe UI, PingFang SC, Microsoft YaHei, sans-serif",
+    "fontSize": "14px"
+  }
+}}%%
+flowchart LR
+    subgraph 前置皮层（规划层）
+        P["🧠 Kimi / 讯飞星火<br/>情感·画像·拆解"]
+        P2["📄 phone_task<br/>结构化任务描述"]
+    end
+
+    subgraph 大脑（VLM 决策核）
+        B["🤖 VLM 核心<br/>系统提示 + 上下文 + 约束"]
+    end
+
+    subgraph 小脑（执行层）
+        A["🔧 ActionHandler<br/>技能映射"]
+        D["📱 设备操作<br/>ADB/HDC/WDA"]
+    end
+
+    U["💬 用户原始输入"] --> P
+    P --> P2
+    P2 --> B
+    B -->|do/finish 指令| A
+    A --> D
+    D -->|截图反馈| B
+
+    style P fill:#e4f2fb,stroke:#a3cce8,color:#3a5a78
+    style P2 fill:#e4f2fb,stroke:#a3cce8,color:#3a5a78
+    style B fill:#efe8f8,stroke:#c3aee0,color:#6040a0
+    style A fill:#e6f7f1,stroke:#a8ddc9,color:#2a7858
+    style D fill:#e6f7f1,stroke:#a8ddc9,color:#2a7858
+    style U fill:#fde8ee,stroke:#f4a7b9,color:#a84060
+      </div>
+    </div>
+    <div class="knowledge-block">
+      <div class="knowledge-title">核心定义</div>
+      <div class="knowledge-content">
+        「大脑」主要指视觉语言模型（VLM）+与之配套的系统提示、多轮上下文与输出约束。它负责在每一步根据当前屏幕截图和任务/历史，决定下一步唯一可执行动作或结束并汇报。
+        上游的 Kimi/讯飞星火等规划模块可视为「前置皮层」，把用户长句、情感与画像压成一条更明确的 phone_task，再交给 PhoneAgent.run(task)。
+      </div>
+    </div>
+  </div>
+
+  <!-- Divider -->
+  <div class="divider">
+    <div class="divider-dots">
+      <span style="background:var(--cortex)"></span>
+      <span style="background:var(--vlm)"></span>
+      <span style="background:var(--sensory)"></span>
+    </div>
+  </div>
+
+  <!-- 2. 认知循环（感知‑推理‑行动） -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num num-2">2</div>
+      <div>
+        <div class="section-title">认知循环（感知‑推理‑行动）</div>
+        <div class="section-desc">基于 _execute_step 与 ModelClient.request 的序贯决策</div>
+      </div>
+    </div>
+    <div class="card card-2">
+      <div class="mermaid">
+%%{init: {
+  "theme": "base",
+  "themeVariables": {
+    "primaryColor": "#efe8f8",
+    "primaryTextColor": "#6040a0",
+    "primaryBorderColor": "#c3aee0",
+    "lineColor": "#c3aee0",
+    "secondaryColor": "#efe8f8",
+    "tertiaryColor": "#efe8f8",
+    "edgeLabelBackground": "#fff8f3",
+    "clusterBkg": "#f8f9ff",
+    "clusterBorder": "#e0e6ff",
+    "titleColor": "#2c3a5a",
+    "nodeBorder": "#c3aee0",
+    "mainBkg": "#efe8f8",
+    "fontFamily": "Segoe UI, PingFang SC, Microsoft YaHei, sans-serif",
+    "fontSize": "14px"
+  }
+}}%%
+flowchart TD
+    subgraph 感知
+        S["📸 截屏 + 读取前台应用"]
+        I["📄 构造屏幕侧信息文本"]
+    end
+
+    subgraph 输入构造
+        C["📤 任务 + 屏幕信息 + 截图"]
+        C2["🔄 后续轮次：新截图 + 环境反馈"]
+    end
+
+    subgraph 推理（VLM）
+        R["🤖 VLM 流式生成"]
+        Think["🧠 前文 → 推理过程（thinking）"]
+        Act["🎯 出现 do/finish → 可执行片段（action）"]
+    end
+
+    subgraph 行动
+        P["🔍 parse_action<br/>AST 安全解析"]
+        H["⚙️ ActionHandler<br/>映射为 ADB/HDC/WDA"]
+    end
+
+    subgraph 记忆更新
+        M["💾 思考 + 答案 → _context"]
+        M2["✂️ 压缩历史图片，仅保留当前步带图"]
+    end
+
+    S --> I
+    I --> C
+    C --> R
+    C2 --> R
+    R --> Think
+    Think --> Act
+    Act --> P
+    P --> H
+    H -->|"操作后变化"| S
+    Think --> M
+    Act --> M
+    M --> M2
+
+    style S fill:#fde8ee,stroke:#f4a7b9,color:#a84060
+    style I fill:#fde8ee,stroke:#f4a7b9,color:#a84060
+    style C fill:#fff8dc,stroke:#f9d98e,color:#9a6820
+    style C2 fill:#fff8dc,stroke:#f9d98e,color:#9a6820
+    style R fill:#efe8f8,stroke:#c3aee0,color:#6040a0
+    style Think fill:#efe8f8,stroke:#c3aee0,color:#6040a0
+    style Act fill:#efe8f8,stroke:#c3aee0,color:#6040a0
+    style P fill:#e6f7f1,stroke:#a8ddc9,color:#2a7858
+    style H fill:#e6f7f1,stroke:#a8ddc9,color:#2a7858
+    style M fill:#fff8dc,stroke:#f9d98e,color:#9a6820
+    style M2 fill:#fff8dc,stroke:#f9d98e,color:#9a6820
+      </div>
+    </div>
+  </div>
+
+  <!-- Divider -->
+  <div class="divider">
+    <div class="divider-dots">
+      <span style="background:var(--vlm)"></span>
+      <span style="background:var(--memory)"></span>
+      <span style="background:var(--action)"></span>
+    </div>
+  </div>
+
+  <!-- 3. 知识与世界观 -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num num-3">3</div>
+      <div>
+        <div class="section-title">知识与世界观：系统提示与动作空间</div>
+        <div class="section-desc">大脑的先验、技能集合与输出格式</div>
+      </div>
+    </div>
+    <div class="card card-3">
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>来源</th>
+              <th>内容</th>
+              <th>设计说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="tag tag-cortex">系统提示</span></td>
+              <td>get_system_prompt(lang)（phone_agent/config/prompts_zh.py 等）</td>
+              <td>定义技能集合（Launch、Tap、Swipe、Type、Back、Wait、Take_over、finish 等）、坐标约定（0–1000 归一化）、流程约束（先启动再操作、加载等待等）</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-vlm">动作格式</span></td>
+              <td>do(...) / finish(...) 文本，非 OpenAI tool_calls JSON</td>
+              <td>便于对接仅支持文本生成的 VLM，解析见 parse_action（docs/设计说明.md）</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-action">技能映射</span></td>
+              <td>ActionHandler._handle_* 方法</td>
+              <td>将解析后的动作字典映射为 ADB/HDC/WDA 具体操作</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Divider -->
+  <div class="divider">
+    <div class="divider-dots">
+      <span style="background:var(--cortex)"></span>
+      <span style="background:var(--vlm)"></span>
+      <span style="background:var(--sensory)"></span>
+    </div>
+  </div>
+
+  <!-- 4. 大脑 vs 小脑分工 -->
+  <div class="section">
+    <div class="section-header">
+      <div style="font-size:22px;">🤝</div>
+      <div>
+        <div class="section-title">大脑 vs 小脑分工</div>
+        <div class="section-desc">理解与执行的分离设计</div>
+      </div>
+    </div>
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>角色</th>
+            <th>职责</th>
+            <th>对应模块</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="tag tag-vlm">大脑（VLM）</span></td>
+            <td>理解像素级界面，输出一步结构化技能调用或结束语</td>
+            <td>VLM + 系统提示 + parse_action</td>
+          </tr>
+          <tr>
+            <td><span class="tag tag-action">小脑（ActionHandler + 设备层）</span></td>
+            <td>不负责「看懂界面」，只负责可靠执行解析后的动作、处理敏感确认回调、调用截图与输入</td>
+            <td>ActionHandler + ADB/HDC/WDA 驱动</td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="margin-top: 20px; padding: 16px; background: #f8f9ff; border-radius: 12px; font-size: 14px; color: var(--text); line-height: 1.6;">
+        💡 二者分离有利于替换模型或扩展技能时边界清晰，保持「大脑」专注理解，「小脑」专注执行。
+      </div>
+    </div>
+  </div>
+
+  <!-- Divider -->
+  <div class="divider">
+    <div class="divider-dots">
+      <span style="background:var(--memory)"></span>
+      <span style="background:var(--action)"></span>
+      <span style="background:var(--cortex)"></span>
+    </div>
+  </div>
+
+  <!-- 5. 小结 -->
+  <div class="section">
+    <div class="section-header">
+      <div style="font-size:22px;">🎯</div>
+      <div>
+        <div class="section-title">小结</div>
+        <div class="section-desc">架构设计核心思想</div>
+      </div>
+    </div>
+    <div class="knowledge-block">
+      <div class="knowledge-content">
+        <strong>智能体「大脑」设计为：以 VLM 为核心的序贯决策器，在系统提示规定的技能与规则下，利用截图 + 多轮文本上下文进行单步推理，输出可解析、可执行的 do/finish 指令；规划 LLM 作为可选上层，对自然语言任务做预处理与增强，共同构成从意图到触控的完整智能链路。</strong>
+        <br><br>
+        该设计将认知（理解界面）与运动（执行操作）解耦，使模型更换、技能扩展、平台适配更加清晰，同时保持了端到端自动化的一致性与可控性。
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Footer -->
+<div class="container" style="padding-top:0">
+  <footer>
+    AutoGLM · 大脑架构设计文档 &nbsp;·&nbsp; 基于 <span>认知科学分层理念</span>
+  </footer>
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    securityLevel: 'loose',
+    flowchart: {
+      curve: 'basis',
+      padding: 20,
+      nodeSpacing: 50,
+      rankSpacing: 60
+    }
+  });
+</script>
+</body>
+</html>

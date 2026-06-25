@@ -1,0 +1,136 @@
+{
+  "basic_info": {
+    "name": "范范",
+    "age": "22",
+    "gender": "女",
+    "occupation": "学生",
+    "residence": "成都市"
+  },
+  "preferences": {
+    "schedule": {
+      "wake_up": "7:00",
+      "sleep": "23:00",
+      "work_start": "9:00",
+      "work_end": "18:00"
+    },
+    "consumption": {
+      "categories": [],
+      "budget": {
+        "daily": 0,
+        "weekly": 0,
+        "monthly": 0
+      }
+    },
+    "interests": {
+      "hobbies": [
+        "玩AI"
+      ],
+      "entertainment": [
+        "听歌"
+      ],
+      "sports": [
+        "跑步"
+      ]
+    },
+    "food": {
+      "likes": [
+        "桃子"
+      ],
+      "dislikes": [
+        "腥味太重的食物"
+      ]
+    }
+  },
+  "memory_fragments": [
+    {
+      "type": "entertainment",
+      "content": "用户喜欢看电影",
+      "confidence": 0.8,
+      "timestamp": "2026-04-07T18:07:04.622451"
+    },
+    {
+      "type": "entertainment",
+      "content": "用户喜欢看电影",
+      "confidence": 0.8,
+      "timestamp": "2026-05-07T22:35:31.776277"
+    }
+  ],
+  "inferred_preferences": [
+    {
+      "content": "根据用户每周三晚上健身的习惯，可能喜欢健康的生活方式",
+      "confidence": 0.7,
+      "timestamp": "2026-03-17T23:07:01.826963"
+    },
+    {
+      "content": "由于用户不喜欢吃辣，可能偏好清淡的食物",
+      "confidence": 0.7,
+      "timestamp": "2026-03-17T23:07:01.828977"
+    },
+    {
+      "content": "用户喜欢看电影，可能对娱乐活动有较高的兴趣",
+      "confidence": 0.7,
+      "timestamp": "2026-03-17T23:07:01.828977"
+    },
+    {
+      "content": "根据用户每周三晚上健身的习惯，可能喜欢健康的生活方式",
+      "confidence": 0.7,
+      "timestamp": "2026-03-17T23:11:06.748518"
+    },
+    {
+      "content": "由于用户不喜欢吃辣，可能偏好清淡的食物",
+      "confidence": 0.7,
+      "timestamp": "2026-03-17T23:11:06.749521"
+    },
+    {
+      "content": "用户喜欢看电影，可能对娱乐活动有较高的兴趣",
+      "confidence": 0.7,
+      "timestamp": "2026-03-17T23:11:06.750516"
+    },
+    {
+      "content": "根据用户每周三晚上健身的习惯，可能喜欢健康的生活方式",
+      "confidence": 0.7,
+      "timestamp": "2026-03-17T23:16:30.645652"
+    },
+    {
+      "content": "由于用户不喜欢吃辣，可能偏好清淡的食物",
+      "confidence": 0.7,
+      "timestamp": "2026-03-17T23:16:30.647654"
+    },
+    {
+      "content": "用户喜欢看电影，可能对娱乐活动有较高的兴趣",
+      "confidence": 0.7,
+      "timestamp": "2026-03-17T23:16:30.651235"
+    },
+    {
+      "content": "根据用户每周三晚上健身的习惯，可能喜欢健康的生活方式",
+      "confidence": 0.7,
+      "timestamp": "2026-03-17T23:18:42.239183"
+    },
+    {
+      "content": "由于用户不喜欢吃辣，可能偏好清淡的食物",
+      "confidence": 0.7,
+      "timestamp": "2026-03-17T23:18:42.241186"
+    },
+    {
+      "content": "用户喜欢看电影，可能对娱乐活动有较高的兴趣",
+      "confidence": 0.7,
+      "timestamp": "2026-03-17T23:18:42.244351"
+    },
+    {
+      "content": "根据用户每周三晚上健身的习惯，可能喜欢健康的生活方式",
+      "confidence": 0.7,
+      "timestamp": "2026-03-17T23:24:33.829849"
+    },
+    {
+      "content": "由于用户不喜欢吃辣，可能偏好清淡的食物",
+      "confidence": 0.7,
+      "timestamp": "2026-03-17T23:24:33.830851"
+    },
+    {
+      "content": "用户喜欢看电影，可能对娱乐活动有较高的兴趣",
+      "confidence": 0.7,
+      "timestamp": "2026-03-17T23:24:33.831846"
+    }
+  ],
+  "last_updated": "2026-05-07T22:35:31.776277"
+}

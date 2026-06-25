@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoGLM 流程可视化</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    /* ===== Reset & Base ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      /* Macaron Palette */
+      --bg:          #fdf6f0;          /* 奶白底 */
+      --surface:     #fff8f3;
+      --card:        #ffffff;
+      --border:      #f0ddd4;
+
+      /* 马卡龙五色 */
+      --rose:        #f4a7b9;   /* 草莓玫瑰 */
+      --rose-light:  #fde8ee;
+      --mint:        #a8ddc9;   /* 薄荷绿 */
+      --mint-light:  #e6f7f1;
+      --lavender:    #c3aee0;   /* 薰衣草紫 */
+      --lavender-light: #efe8f8;
+      --butter:      #f9d98e;   /* 奶油黄 */
+      --butter-light:#fff8dc;
+      --sky:         #a3cce8;   /* 天空蓝 */
+      --sky-light:   #e4f2fb;
+
+      --text:        #5a4a5a;   /* 柔和深紫棕 */
+      --text-muted:  #b09aac;
+      --radius: 18px;
+      --shadow: 0 6px 28px rgba(180, 140, 160, 0.13);
+      --shadow-hover: 0 12px 40px rgba(180, 140, 160, 0.22);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== Soft background blobs ===== */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 70% 55% at 15% 10%,  rgba(244,167,185,0.18) 0%, transparent 65%),
+        radial-gradient(ellipse 55% 45% at 85% 80%,  rgba(195,174,224,0.18) 0%, transparent 65%),
+        radial-gradient(ellipse 50% 40% at 55% 45%,  rgba(168,221,201,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 35% at 80% 15%,  rgba(249,217,142,0.14) 0%, transparent 55%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ===== Layout ===== */
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 48px 24px 80px;
+    }
+
+    /* ===== Header ===== */
+    header {
+      text-align: center;
+      margin-bottom: 64px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--rose-light);
+      border: 1.5px solid var(--rose);
+      color: #c9607a;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 6px 18px;
+      border-radius: 100px;
+      margin-bottom: 20px;
+    }
+    .badge::before {
+      content: '';
+      width: 7px; height: 7px;
+      background: var(--rose);
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.4; transform: scale(0.7); }
+    }
+
+    h1 {
+      font-size: clamp(28px, 5vw, 48px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #c9607a 0%, #a070c0 50%, #5a9fc8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 16px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 16px;
+      max-width: 560px;
+      margin: 0 auto;
+      line-height: 1.7;
+    }
+
+    /* ===== Decorative dots strip ===== */
+    .dot-strip {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin: 24px 0 0;
+    }
+    .dot-strip span {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      display: block;
+    }
+
+    /* ===== Section ===== */
+    .section { margin-bottom: 48px; }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .section-num {
+      width: 42px; height: 42px;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px; font-weight: 800;
+      flex-shrink: 0;
+    }
+    /* 三个 section 各用一颗马卡龙色 */
+    .num-1 { background: var(--sky-light);      color: #4a88b8; border: 1.5px solid var(--sky); }
+    .num-2 { background: var(--lavender-light); color: #8060b0; border: 1.5px solid var(--lavender); }
+    .num-3 { background: var(--mint-light);     color: #3a9070; border: 1.5px solid var(--mint); }
+
+    .section-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .section-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* ===== Card ===== */
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+    .card:hover {
+      box-shadow: var(--shadow-hover);
+      transform: translateY(-2px);
+    }
+    .card-1 { border-top: 3px solid var(--sky); }
+    .card-1:hover { border-color: var(--sky); }
+    .card-2 { border-top: 3px solid var(--lavender); }
+    .card-2:hover { border-color: var(--lavender); }
+    .card-3 { border-top: 3px solid var(--mint); }
+    .card-3:hover { border-color: var(--mint); }
+
+    /* 卡片顶部彩色条 */
+    .card::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 100%;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
+    .card .mermaid {
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+    }
+    .mermaid svg { max-width: 100%; height: auto; }
+
+    /* ===== Divider ===== */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 52px 0;
+    }
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+    }
+    .divider-dots {
+      display: flex;
+      gap: 6px;
+    }
+    .divider-dots span {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      display: block;
+    }
+
+    /* ===== Ref card / Table ===== */
+    .ref-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-top: 3px solid var(--rose);
+      border-radius: var(--radius);
+      padding: 24px 32px;
+      box-shadow: var(--shadow);
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      text-align: left;
+      font-size: 12px; font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      padding: 8px 12px;
+      border-bottom: 1.5px solid var(--border);
+    }
+    td {
+      padding: 13px 12px;
+      font-size: 14px;
+      border-bottom: 1px solid #f5ebe8;
+      color: var(--text);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    td a { color: #8060b0; text-decoration: none; transition: color 0.2s; }
+    td a:hover { color: #c9607a; text-decoration: underline; }
+
+    .tag {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 100px;
+      font-size: 12px; font-weight: 700;
+    }
+    .tag-lavender { background: var(--lavender-light); color: #8060b0; border: 1px solid var(--lavender); }
+    .tag-sky      { background: var(--sky-light);      color: #4a88b8; border: 1px solid var(--sky); }
+
+    /* ===== Footer ===== */
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      padding-top: 18px;
+      border-top: 1.5px dashed var(--border);
+    }
+    footer span { color: #c9607a; font-weight: 600; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="badge">AutoGLM · Flow Visualization</div>
+    <h1>AutoGLM 流程可视化</h1>
+    <p class="subtitle">从用户输入到设备执行的完整链路，涵盖规划层、执行层与技能分发的三大核心流程。</p>
+    <div class="dot-strip">
+      <span style="background:var(--rose)"></span>
+      <span style="background:var(--butter)"></span>
+      <span style="background:var(--mint)"></span>
+      <span style="background:var(--sky)"></span>
+      <span style="background:var(--lavender)"></span>
+    </div>
+  </header>
+
+  <!-- Section 1 -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num num-1">1</div>
+      <div>
+        <div class="section-title">端到端任务流程</div>
+        <div class="section-desc">从用户输入到手机执行的完整链路</div>
+      </div>
+    </div>
+    <div class="card card-1">
+      <div class="mermaid">
+%%{init: {
+  "theme": "base",
+  "themeVariables": {
+    "primaryColor": "#e4f2fb",
+    "primaryTextColor": "#3a5a78",
+    "primaryBorderColor": "#a3cce8",
+    "lineColor": "#a3cce8",
+    "secondaryColor": "#fde8ee",
+    "tertiaryColor": "#e6f7f1",
+    "edgeLabelBackground": "#fff8f3",
+    "clusterBkg": "#fdf6f0",
+    "clusterBorder": "#f0ddd4",
+    "titleColor": "#5a4a5a",
+    "nodeBorder": "#a3cce8",
+    "mainBkg": "#e4f2fb",
+    "fontFamily": "Segoe UI, PingFang SC, Microsoft YaHei, sans-serif",
+    "fontSize": "14px"
+  }
+}}%%
+flowchart LR
+    subgraph 输入层
+        A["🎤 用户输入<br/>文本 / 语音"]
+    end
+
+    subgraph 规划层
+        B{"🔊 讯飞<br/>已启用?"}
+        C["✨ 讯飞<br/>提示词优化"]
+        D["🧠 Kimi 规划<br/>情感 / 偏好 / 拆解"]
+    end
+
+    subgraph 执行层
+        E["📋 phone_task<br/>执行指令"]
+        F["🤖 PhoneAgent<br/>VLM + 技能"]
+        G["📱 设备操作<br/>ADB / WDA"]
+    end
+
+    H["✅ 结果返回"]
+
+    A --> B
+    B -->|是| C
+    B -->|否| D
+    C --> D
+    D --> E
+    E --> F
+    F --> G
+    G --> H
+
+    style A fill:#e4f2fb,stroke:#a3cce8,color:#3a5a78
+    style B fill:#efe8f8,stroke:#c3aee0,color:#6040a0
+    style C fill:#efe8f8,stroke:#c3aee0,color:#6040a0
+    style D fill:#efe8f8,stroke:#c3aee0,color:#6040a0
+    style E fill:#e6f7f1,stroke:#a8ddc9,color:#2a7858
+    style F fill:#e6f7f1,stroke:#a8ddc9,color:#2a7858
+    style G fill:#e6f7f1,stroke:#a8ddc9,color:#2a7858
+    style H fill:#fff8dc,stroke:#f9d98e,color:#9a6820
+      </div>
+    </div>
+  </div>
+
+  <!-- Divider -->
+  <div class="divider">
+    <div class="divider-dots">
+      <span style="background:var(--rose)"></span>
+      <span style="background:var(--mint)"></span>
+      <span style="background:var(--lavender)"></span>
+    </div>
+  </div>
+
+  <!-- Section 2 -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num num-2">2</div>
+      <div>
+        <div class="section-title">Kimi + 讯飞 规划子流程</div>
+        <div class="section-desc">大模型协作的任务规划与改写环节</div>
+      </div>
+    </div>
+    <div class="card card-2">
+      <div class="mermaid">
+%%{init: {
+  "theme": "base",
+  "themeVariables": {
+    "primaryColor": "#efe8f8",
+    "primaryTextColor": "#6040a0",
+    "primaryBorderColor": "#c3aee0",
+    "lineColor": "#c3aee0",
+    "secondaryColor": "#efe8f8",
+    "tertiaryColor": "#efe8f8",
+    "edgeLabelBackground": "#fff8f3",
+    "clusterBkg": "#fdf6f0",
+    "clusterBorder": "#f0ddd4",
+    "titleColor": "#5a4a5a",
+    "nodeBorder": "#c3aee0",
+    "mainBkg": "#efe8f8",
+    "fontFamily": "Segoe UI, PingFang SC, Microsoft YaHei, sans-serif",
+    "fontSize": "14px"
+  }
+}}%%
+flowchart LR
+    U["💬 用户原始输入"] --> X{"🔊 讯飞<br/>已配置?"}
+    X -->|是| Y["✏️ 讯飞文本改写<br/>规范化 / 合规"]
+    X -->|否| K
+    Y --> K["🧠 Kimi"]
+    K --> L["❤️ 情感分析"]
+    K --> M["🎯 偏好落地"]
+    K --> N["📌 任务拆解"]
+    L --> O["📦 PlanResult"]
+    M --> O
+    N --> O
+    O --> P["📋 phone_task"]
+
+    style U fill:#fde8ee,stroke:#f4a7b9,color:#a84060
+    style X fill:#efe8f8,stroke:#c3aee0,color:#6040a0
+    style Y fill:#efe8f8,stroke:#c3aee0,color:#6040a0
+    style K fill:#efe8f8,stroke:#c3aee0,color:#6040a0
+    style L fill:#fde8ee,stroke:#f4a7b9,color:#a84060
+    style M fill:#fde8ee,stroke:#f4a7b9,color:#a84060
+    style N fill:#fde8ee,stroke:#f4a7b9,color:#a84060
+    style O fill:#e4f2fb,stroke:#a3cce8,color:#3a5a78
+    style P fill:#e6f7f1,stroke:#a8ddc9,color:#2a7858
+      </div>
+    </div>
+  </div>
+
+  <!-- Divider -->
+  <div class="divider">
+    <div class="divider-dots">
+      <span style="background:var(--butter)"></span>
+      <span style="background:var(--sky)"></span>
+      <span style="background:var(--rose)"></span>
+    </div>
+  </div>
+
+  <!-- Section 3 -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num num-3">3</div>
+      <div>
+        <div class="section-title">PhoneAgent 技能执行流程</div>
+        <div class="section-desc">VLM 驱动的感知-决策-执行闭环</div>
+      </div>
+    </div>
+    <div class="card card-3">
+      <div class="mermaid">
+%%{init: {
+  "theme": "base",
+  "themeVariables": {
+    "primaryColor": "#e6f7f1",
+    "primaryTextColor": "#2a7858",
+    "primaryBorderColor": "#a8ddc9",
+    "lineColor": "#a8ddc9",
+    "secondaryColor": "#e6f7f1",
+    "tertiaryColor": "#e6f7f1",
+    "edgeLabelBackground": "#fff8f3",
+    "clusterBkg": "#fdf6f0",
+    "clusterBorder": "#f0ddd4",
+    "titleColor": "#5a4a5a",
+    "nodeBorder": "#a8ddc9",
+    "mainBkg": "#e6f7f1",
+    "fontFamily": "Segoe UI, PingFang SC, Microsoft YaHei, sans-serif",
+    "fontSize": "14px"
+  }
+}}%%
+flowchart TD
+    subgraph 模型层
+        R["🤖 VLM 响应<br/>&lt;think&gt; + answer"]
+    end
+
+    subgraph 解析层
+        P["📡 ModelClient.request<br/>流式接收"]
+        Q["🔍 parse_action<br/>解析 do / finish"]
+    end
+
+    subgraph 执行层
+        S["⚙️ ActionHandler<br/>分发到 _handle_*"]
+        T["📱 ADB / HDC / WDA<br/>设备指令"]
+    end
+
+    U2["🖥️ 屏幕变化"]
+
+    R --> P
+    P --> Q
+    Q --> S
+    S --> T
+    T --> U2
+    U2 -->|"新截图反馈"| R
+
+    style R fill:#e6f7f1,stroke:#a8ddc9,color:#2a7858
+    style P fill:#e4f2fb,stroke:#a3cce8,color:#3a5a78
+    style Q fill:#e4f2fb,stroke:#a3cce8,color:#3a5a78
+    style S fill:#fff8dc,stroke:#f9d98e,color:#9a6820
+    style T fill:#fff8dc,stroke:#f9d98e,color:#9a6820
+    style U2 fill:#fde8ee,stroke:#f4a7b9,color:#a84060
+      </div>
+    </div>
+  </div>
+
+  <!-- Divider -->
+  <div class="divider">
+    <div class="divider-dots">
+      <span style="background:var(--lavender)"></span>
+      <span style="background:var(--rose)"></span>
+      <span style="background:var(--mint)"></span>
+    </div>
+  </div>
+
+  <!-- Reference Table -->
+  <div class="section">
+    <div class="section-header">
+      <div style="font-size:22px;">📚</div>
+      <div>
+        <div class="section-title">相关文档</div>
+        <div class="section-desc">深入了解各层设计细节</div>
+      </div>
+    </div>
+    <div class="ref-card">
+      <table>
+        <thead>
+          <tr>
+            <th>流程模块</th>
+            <th>说明</th>
+            <th>文档链接</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="tag tag-lavender">规划层</span></td>
+            <td>Kimi + 讯飞联合规划，情感分析与任务拆解</td>
+            <td><a href="api_references.md">api_references.md →</a></td>
+          </tr>
+          <tr>
+            <td><span class="tag tag-sky">执行层</span></td>
+            <td>PhoneAgent 智能体技能系统设计说明</td>
+            <td><a href="设计说明.md">设计说明.md →</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- Footer -->
+<div class="container" style="padding-top:0">
+  <footer>
+    AutoGLM · 流程可视化文档 &nbsp;·&nbsp; Powered by <span>Mermaid</span>
+    <div class="dot-strip" style="margin-top:12px">
+      <span style="background:var(--rose);width:5px;height:5px"></span>
+      <span style="background:var(--butter);width:5px;height:5px"></span>
+      <span style="background:var(--mint);width:5px;height:5px"></span>
+      <span style="background:var(--sky);width:5px;height:5px"></span>
+      <span style="background:var(--lavender);width:5px;height:5px"></span>
+    </div>
+  </footer>
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    securityLevel: 'loose',
+    flowchart: {
+      curve: 'basis',
+      padding: 20,
+      nodeSpacing: 50,
+      rankSpacing: 60
+    }
+  });
+</script>
+</body>
+</html>

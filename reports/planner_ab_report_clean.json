@@ -1,0 +1,138 @@
+{
+  "total": 34,
+  "history_path": "memory\\history.jsonl",
+  "exclude_infra": true,
+  "limit": 0,
+  "group_stats": {
+    "overall": {
+      "name": "overall",
+      "total": 34,
+      "success_count": 21,
+      "partial_count": 7,
+      "failure_count": 6,
+      "unknown_count": 0,
+      "infra_failure_count": 0,
+      "success_rate_pct": 61.8,
+      "partial_rate_pct": 20.6,
+      "failure_rate_pct": 17.6,
+      "effective_rate_pct": 82.4
+    },
+    "no_plan": {
+      "name": "no_plan",
+      "total": 11,
+      "success_count": 7,
+      "partial_count": 3,
+      "failure_count": 1,
+      "unknown_count": 0,
+      "infra_failure_count": 0,
+      "success_rate_pct": 63.6,
+      "partial_rate_pct": 27.3,
+      "failure_rate_pct": 9.1,
+      "effective_rate_pct": 90.9
+    },
+    "plan_any": {
+      "name": "plan_any",
+      "total": 23,
+      "success_count": 14,
+      "partial_count": 4,
+      "failure_count": 5,
+      "unknown_count": 0,
+      "infra_failure_count": 0,
+      "success_rate_pct": 60.9,
+      "partial_rate_pct": 17.4,
+      "failure_rate_pct": 21.7,
+      "effective_rate_pct": 78.3
+    },
+    "plan_kimi": {
+      "name": "plan_kimi",
+      "total": 20,
+      "success_count": 13,
+      "partial_count": 4,
+      "failure_count": 3,
+      "unknown_count": 0,
+      "infra_failure_count": 0,
+      "success_rate_pct": 65.0,
+      "partial_rate_pct": 20.0,
+      "failure_rate_pct": 15.0,
+      "effective_rate_pct": 85.0
+    },
+    "plan_spark": {
+      "name": "plan_spark",
+      "total": 3,
+      "success_count": 1,
+      "partial_count": 0,
+      "failure_count": 2,
+      "unknown_count": 0,
+      "infra_failure_count": 0,
+      "success_rate_pct": 33.3,
+      "partial_rate_pct": 0.0,
+      "failure_rate_pct": 66.7,
+      "effective_rate_pct": 33.3
+    },
+    "plan_other": {
+      "name": "plan_other",
+      "total": 0,
+      "success_count": 0,
+      "partial_count": 0,
+      "failure_count": 0,
+      "unknown_count": 0,
+      "infra_failure_count": 0,
+      "success_rate_pct": 0.0,
+      "partial_rate_pct": 0.0,
+      "failure_rate_pct": 0.0,
+      "effective_rate_pct": 0.0
+    },
+    "pre_plan": {
+      "name": "pre_plan",
+      "total": 9,
+      "success_count": 6,
+      "partial_count": 3,
+      "failure_count": 0,
+      "unknown_count": 0,
+      "infra_failure_count": 0,
+      "success_rate_pct": 66.7,
+      "partial_rate_pct": 33.3,
+      "failure_rate_pct": 0.0,
+      "effective_rate_pct": 100.0
+    },
+    "post_plan": {
+      "name": "post_plan",
+      "total": 25,
+      "success_count": 15,
+      "partial_count": 4,
+      "failure_count": 6,
+      "unknown_count": 0,
+      "infra_failure_count": 0,
+      "success_rate_pct": 60.0,
+      "partial_rate_pct": 16.0,
+      "failure_rate_pct": 24.0,
+      "effective_rate_pct": 76.0
+    }
+  },
+  "comparisons": {
+    "horizontal_no_plan_vs_plan_any": {
+      "base": "no_plan",
+      "target": "plan_any",
+      "success_abs_pp": -2.7,
+      "success_relative_pct": -4.2,
+      "effective_abs_pp": -12.6,
+      "effective_relative_pct": -13.9
+    },
+    "horizontal_spark_vs_kimi": {
+      "base": "plan_spark",
+      "target": "plan_kimi",
+      "success_abs_pp": 31.7,
+      "success_relative_pct": 95.2,
+      "effective_abs_pp": 51.7,
+      "effective_relative_pct": 155.3
+    },
+    "longitudinal_pre_vs_post": {
+      "base": "pre_plan",
+      "target": "post_plan",
+      "success_abs_pp": -6.7,
+      "success_relative_pct": -10.0,
+      "effective_abs_pp": -24.0,
+      "effective_relative_pct": -24.0
+    }
+  }
+}
